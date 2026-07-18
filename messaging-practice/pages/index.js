@@ -32,10 +32,7 @@ export default function Home() {
   return (
     <div style={{ maxWidth: 360, margin: "80px auto", fontFamily: "sans-serif", padding: "0 16px" }}>
       <h2>Test Login</h2>
-      <p style={{ color: "#666", fontSize: 14 }}>
-        Open this page in two different browser tabs — log in as a Tutor in one,
-        and as a Client in the other, to test the chat.
-      </p>
+
       <input
         placeholder="Your name (e.g. Ali)"
         value={name}
