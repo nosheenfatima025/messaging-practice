@@ -17,7 +17,18 @@ export default function Inbox() {
   const [unreadCounts, setUnreadCounts] = useState({}); // { conversationId: count }
   const [toast, setToast] = useState(null); // in-app "new message" popup, doesn't depend on browser permission
   const [favorites, setFavorites] = useState([]); // array of conversation ids the user starred
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
+
+  // Below ~768px we switch to a single-column layout, like a phone messaging app:
+  // one screen shows either the chat list OR an open conversation, never both side by side.
+  useEffect(() => {
+    function checkSize() { setIsMobile(window.innerWidth < 768); }
+    checkSize();
+    window.addEventListener("resize", checkSize);
+    return () => window.removeEventListener("resize", checkSize);
+  }, []);
 
   // keep a ref to "active" so the socket listener (set up once) always knows
   // which conversation is currently open, without needing to re-subscribe
@@ -179,7 +190,8 @@ export default function Inbox() {
           style={{
             position: "fixed", top: 18, right: 18, zIndex: 50, cursor: "pointer",
             background: "#fff", border: `1px solid ${theme.border}`, borderRadius: 10,
-            boxShadow: "0 6px 20px rgba(0,0,0,0.12)", padding: "12px 16px", width: 280,
+            boxShadow: "0 6px 20px rgba(0,0,0,0.12)", padding: "12px 16px",
+            width: "min(280px, calc(100vw - 36px))",
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
@@ -195,18 +207,23 @@ export default function Inbox() {
         </div>
       )}
 
-      {/* Left nav, styled like Upwork's app sidebar */}
+      {/* Left nav, styled like Upwork's app sidebar — collapses to icons-only on mobile */}
       <div style={{
-        width: 210, borderRight: `1px solid ${theme.border}`, display: "flex",
-        flexDirection: "column", padding: "14px 10px", flexShrink: 0,
+        width: isMobile ? 56 : 210, borderRight: `1px solid ${theme.border}`, display: "flex",
+        flexDirection: "column", padding: isMobile ? "14px 6px" : "14px 10px", flexShrink: 0,
+        alignItems: isMobile ? "center" : "stretch",
       }}>
-        <div style={{ fontWeight: 800, fontSize: 18, padding: "6px 10px 16px", letterSpacing: -0.5, color: theme.text }}>
-          messaging
-        </div>
+        {!isMobile && (
+          <div style={{ fontWeight: 800, fontSize: 18, padding: "6px 10px 16px", letterSpacing: -0.5, color: theme.text }}>
+            messaging
+          </div>
+        )}
 
         <div style={{
-          display: "flex", alignItems: "center", gap: 10, padding: "8px 10px 18px",
+          display: "flex", alignItems: "center", gap: 10,
+          padding: isMobile ? "4px 0 16px" : "8px 10px 18px",
           borderBottom: `1px solid ${theme.border}`, marginBottom: 10,
+          justifyContent: isMobile ? "center" : "flex-start",
         }}>
           <div style={{
             width: 34, height: 34, borderRadius: "50%", background: "#2b2f2b", color: "#fff",
@@ -214,26 +231,33 @@ export default function Inbox() {
           }}>
             {user.name?.[0]?.toUpperCase()}
           </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 13, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {user.name}
+          {!isMobile && (
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 600, fontSize: 13, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {user.name}
+              </div>
+              <div style={{ fontSize: 11.5, color: theme.muted, textTransform: "capitalize" }}>{user.role}</div>
             </div>
-            <div style={{ fontSize: 11.5, color: theme.muted, textTransform: "capitalize" }}>{user.role}</div>
-          </div>
+          )}
         </div>
 
-        <div style={{ ...navItemStyle, background: theme.active, color: theme.greenDark, fontWeight: 600 }}>
-          💬 Messages
+        <div style={{
+          ...navItemStyle, background: theme.active, color: theme.greenDark, fontWeight: 600,
+          justifyContent: isMobile ? "center" : "flex-start", width: isMobile ? "auto" : "100%",
+        }}>
+          💬{!isMobile && " Messages"}
         </div>
 
         <div
-          onClick={() => setShowNewChat((v) => !v)}
-          style={{ ...navItemStyle, cursor: "pointer" }}
+          onClick={() => setShowNewChat(true)}
+          title="New chat"
+          style={{ ...navItemStyle, cursor: "pointer", justifyContent: isMobile ? "center" : "flex-start", width: isMobile ? "auto" : "100%" }}
         >
-          ＋ New chat
+          ＋{!isMobile && " New chat"}
         </div>
 
-        {showNewChat && (
+        {/* On desktop this drops down inline; on mobile it's a centered modal (rendered below) */}
+        {showNewChat && !isMobile && (
           <div style={{ padding: "10px 10px 0" }}>
             <input
               autoFocus
@@ -259,31 +283,77 @@ export default function Inbox() {
         )}
 
         <div style={{ marginTop: "auto", paddingTop: 10, borderTop: `1px solid ${theme.border}` }}>
-          <div onClick={logout} style={{ ...navItemStyle, cursor: "pointer" }}>
-            ⏻ Log out
+          <div
+            onClick={logout}
+            title="Log out"
+            style={{ ...navItemStyle, cursor: "pointer", justifyContent: isMobile ? "center" : "flex-start", width: isMobile ? "auto" : "100%" }}
+          >
+            ⏻{!isMobile && " Log out"}
           </div>
         </div>
       </div>
 
-      {/* Conversation list + active thread */}
-      <ConversationList
-        conversations={conversations}
-        currentUser={user}
-        onSelect={handleSelectConversation}
-        activeId={active?.id}
-        unreadCounts={unreadCounts}
-        favorites={favorites}
-        onToggleFavorite={toggleFavorite}
-      />
-      {active ? (
+      {/* New chat modal — used on mobile (no room in the collapsed sidebar); desktop uses the inline dropdown above instead */}
+      {showNewChat && isMobile && (
+        <div
+          onClick={() => setShowNewChat(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 40, display: "flex", alignItems: "center", justifyContent: "center" }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: "#fff", borderRadius: 10, width: "min(320px, 90vw)", padding: 16 }}
+          >
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 10, color: theme.text }}>New chat</div>
+            <input
+              autoFocus
+              placeholder={`${user.role === "tutor" ? "Client" : "Tutor"} name`}
+              value={otherName}
+              onChange={(e) => setOtherName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && startConversation()}
+              style={{
+                width: "100%", padding: "8px 10px", borderRadius: 6, border: `1px solid ${theme.border}`,
+                outline: "none", fontSize: 13, marginBottom: 8, fontFamily: theme.font, boxSizing: "border-box",
+              }}
+            />
+            <button
+              onClick={startConversation}
+              style={{
+                width: "100%", padding: "8px 10px", borderRadius: 6, border: "none",
+                background: theme.green, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer",
+              }}
+            >
+              Start conversation
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Conversation list — full width on mobile when no chat is open; fixed 300px column on desktop */}
+      {(!isMobile || !active) && (
+        <ConversationList
+          conversations={conversations}
+          currentUser={user}
+          onSelect={handleSelectConversation}
+          activeId={active?.id}
+          unreadCounts={unreadCounts}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          fullWidth={isMobile}
+        />
+      )}
+
+      {active && (
         <ChatWindow
           conversation={active}
           currentUser={user}
           token={token}
           onConversationDeleted={handleConversationDeleted}
           allConversations={conversations}
+          onBack={isMobile ? () => setActive(null) : undefined}
         />
-      ) : (
+      )}
+
+      {!active && !isMobile && (
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: theme.muted, fontSize: 13.5 }}>
           Select a conversation or start a new one
         </div>

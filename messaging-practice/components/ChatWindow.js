@@ -5,7 +5,7 @@ import MessageBubble from "./MessageBubble";
 import MessageInput from "./MessageInput";
 import { theme } from "../lib/theme";
 
-export default function ChatWindow({ conversation, currentUser, token, onConversationDeleted, allConversations = [] }) {
+export default function ChatWindow({ conversation, currentUser, token, onConversationDeleted, allConversations = [], onBack }) {
   const [messages, setMessages] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
@@ -218,14 +218,25 @@ export default function ChatWindow({ conversation, currentUser, token, onConvers
       {/* Header, styled like Upwork's conversation header */}
       <div style={{
         padding: "14px 20px", borderBottom: `1px solid ${theme.border}`,
-        display: "flex", justifyContent: "space-between", alignItems: "center",
+        display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
       }}>
-        <div>
-          <h2 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 700, color: theme.text }}>
-            {otherPerson?.name}
-          </h2>
-          <div style={{ fontSize: 12, color: theme.muted }}>
-            {currentUser.role === "tutor" ? "Client" : "Tutor"} · {conversation.subject || "Conversation"}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          {onBack && (
+            <button
+              onClick={onBack}
+              title="Back to chats"
+              style={{ border: "none", background: "transparent", cursor: "pointer", color: theme.text, fontSize: 20, flexShrink: 0, padding: "0 2px" }}
+            >
+              ←
+            </button>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 700, color: theme.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {otherPerson?.name}
+            </h2>
+            <div style={{ fontSize: 12, color: theme.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {currentUser.role === "tutor" ? "Client" : "Tutor"} · {conversation.subject || "Conversation"}
+            </div>
           </div>
         </div>
         <div style={{ position: "relative" }}>
@@ -294,7 +305,7 @@ export default function ChatWindow({ conversation, currentUser, token, onConvers
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ background: "#fff", borderRadius: 10, width: 340, maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}
+            style={{ background: "#fff", borderRadius: 10, width: 340, maxWidth: "90vw", maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}
           >
             <div style={{ padding: "14px 16px", borderBottom: `1px solid ${theme.border}`, fontWeight: 700, fontSize: 15, color: theme.text }}>
               Forward message

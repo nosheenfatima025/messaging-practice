@@ -4,7 +4,7 @@ import { theme } from "../lib/theme";
 
 export default function ConversationList({
   conversations, currentUser, onSelect, activeId, unreadCounts = {},
-  favorites = [], onToggleFavorite,
+  favorites = [], onToggleFavorite, fullWidth = false,
 }) {
   const [filter, setFilter] = useState("all"); // "all" | "unread" | "favorites"
 
@@ -19,7 +19,11 @@ export default function ConversationList({
   });
 
   return (
-    <div style={{ width: 300, borderRight: `1px solid ${theme.border}`, overflowY: "auto", background: "#fff", flexShrink: 0 }}>
+    <div style={{
+      flex: fullWidth ? 1 : "0 0 300px",
+      borderRight: fullWidth ? "none" : `1px solid ${theme.border}`,
+      overflowY: "auto", background: "#fff", minWidth: 0,
+    }}>
       <div style={{ padding: "16px 16px 12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <h1 style={{ fontSize: 20, margin: 0, fontWeight: 700, color: theme.text }}>Messages</h1>
         <span style={{ fontSize: 15, color: theme.muted }}>🔍</span>
