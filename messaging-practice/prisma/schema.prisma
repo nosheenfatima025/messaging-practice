@@ -1,0 +1,57 @@
+// This file defines our database tables.
+// Run "npx prisma migrate dev --name init" to actually create these tables in PostgreSQL.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Simple User table just for practice/testing (Tutor or Client)
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  role      String   // "tutor" or "client"
+  createdAt DateTime @default(now())
+
+  // relations
+  conversationsAsTutor  Conversation[] @relation("TutorConversations")
+  conversationsAsClient Conversation[] @relation("ClientConversations")
+  sentMessages          Message[]      @relation("SentMessages")
+  receivedMessages      Message[]      @relation("ReceivedMessages")
+}
+
+// Conversation table — one row per Tutor-Client pair
+model Conversation {
+  id              Int      @id @default(autoincrement())
+  tutorId         Int
+  clientId        Int
+  lastMessage     String?
+  lastMessageTime DateTime?
+  createdAt       DateTime @default(now())
+
+  tutor    User      @relation("TutorConversations", fields: [tutorId], references: [id])
+  client   User      @relation("ClientConversations", fields: [clientId], references: [id])
+  messages Message[]
+}
+
+// Message table — every single chat message
+model Message {
+  id              Int      @id @default(autoincrement())
+  conversationId  Int
+  senderId        Int
+  receiverId      Int
+  message         String
+  isEdited        Boolean  @default(false)
+  deliveredStatus Boolean  @default(false)
+  readStatus      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User          @relation("SentMessages", fields: [senderId], references: [id])
+  receiver     User          @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
